@@ -1,6 +1,6 @@
 """
 dictionaries.py - the Yomitan zips in the dictionaries folder: definitions, pitch accent, frequency, and finding which
-dictionary word a Kindle lookup is. Based on Kotoba3DS (tools/enrich.py, tools/mine.py).
+dictionary word a Kindle lookup is.
 
 A zip is indexed into a small SQLite file in cache/ the first time it is used, so later runs start at once.
 """

@@ -36,7 +36,7 @@ Add, remove or replace zips in `dictionaries/`; the next run notices. The kind o
 | Setting | |
 |---|---|
 | `deck`, `note_type`, `fields`, `tags` | where cards go and what fills them |
-| `dictionaries_folder` | another folder to use, such as Kotoba3DS's `tools/dictionaries` (write `/`, not `\`) |
+| `dictionaries_folder` | another folder to use (write `/`, not `\`) |
 | `audio_sources` | tried in order: `local` ([Local Audio Server](https://github.com/yomidevs/local-audio-yomichan), if running), `jpod101`, `jpod101-alt`, `lingualibre`, `forvo` (needs `forvo_key`), or a URL with `{term}` and `{reading}` |
 | `flag_missing` | flag color: 1 is red, 0 is off |
 | `start_anki` | start Anki when it isn't open |
@@ -44,5 +44,3 @@ Add, remove or replace zips in `dictionaries/`; the next run notices. The kind o
 ## Files
 
 `kindle_to_anki.py` main program and cards · `kindle.py`, `copy_from_mtp.ps1` getting and reading `vocab.db` · `dictionaries.py` lookups, pitch, frequency · `deinflect.py` conjugated words · `yomitan.py` dictionary format · `audio.py` recordings · `tests/test_all.py` tests
-
-Dictionary and audio code comes from [Kotoba3DS](https://github.com/icebreaker2718/kotoba-3ds). GPL-3.0.

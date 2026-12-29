@@ -1,6 +1,5 @@
 """
 yomitan.py - reads Yomitan dictionary .zip files and renders their entries as the HTML Yomitan puts on Anki cards.
-Taken from Kotoba3DS (tools/yomitan.py), without the parts that are for the 3DS's screen.
 
 Format: https://github.com/yomidevs/yomitan/tree/master/ext/data/schemas
   term_bank_N.json       [expression, reading, defTags, rules, score, glossary[], sequence, termTags]

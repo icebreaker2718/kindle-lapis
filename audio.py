@@ -1,5 +1,5 @@
 """
-audio.py - finds a recording of a word. Taken from Kotoba3DS (tools/enrich.py).
+audio.py - finds a recording of a word.
 """
 import hashlib
 import html
