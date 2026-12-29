@@ -1,6 +1,6 @@
 # Kindle to Lapis
 
-# Note from me (icebreaker):
+Note from me (icebreaker):
 I made this with claude for personal use. 
 
 Turns the Japanese words you look up on a Kindle into [Lapis](https://github.com/donkuri/lapis) Anki cards. Plug the Kindle in, double-click **Kindle to Anki.bat**, done.
