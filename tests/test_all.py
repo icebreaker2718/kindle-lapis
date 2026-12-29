@@ -27,7 +27,8 @@ T = lambda e, r, rules, score, text, seq: [e, r, "★ priority\xa0form", rules, 
 make_zip("main.zip", "Main", "term_bank_1.json", [
     T("食べる", "たべる", "v1", 200, "to eat <b>", 1), T("上手", "じょうず", "", 200, "skillful", 2),
     T("上手", "うわて", "", 0, "upper part", 3), T("分かる", "わかる", "v5", 200, "to understand", 4),
-    T("猫", "ねこ", "", 200, "cat", 5), T("分かつ", "わかつ", "v5", 200, "to divide", 11), T("田", "た", "", 200, "field", 12), T("コーヒー", "コーヒー", "", 200, "coffee", 6), T("高い", "たかい", "adj-i", 200, "high", 7),
+    T("猫", "ねこ", "", 200, "cat", 5), T("分かつ", "わかつ", "v5", 200, "to divide", 11), T("田", "た", "", 200, "field", 12), T("綺麗", "きれい", "", 200, "pretty", 13),
+    T("見つける", "みつける", "v1", 200, "to find", 14), T("見付ける", "みつける", "v1", 100, "to find", 14), T("コーヒー", "コーヒー", "", 200, "coffee", 6), T("高い", "たかい", "adj-i", 200, "high", 7),
     T("箸", "はし", "", 200, "chopsticks", 8), T("橋", "はし", "", 200, "bridge", 9), T("犬", "いぬ", "", 200, "dog", 10)])
 make_zip("other.zip", "Other", "term_bank_1.json", [T("猫", "ねこ", "", 0, "ネコ科", 1)])
 make_zip("pitch.zip", "Pitch", "term_meta_bank_1.json", [["食べる", "pitch", {"reading": "たべる", "pitches": [{"position": 2}]}],
@@ -50,7 +51,7 @@ def vocab(rows):
     db.commit(); db.close()
     return path
 
-notes, media, flags = {}, {}, {}
+notes, media, flags, KAISHI = {}, {}, {}, []
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def send(self, body, ct):
@@ -68,6 +69,8 @@ class H(BaseHTTPRequestHandler):
         elif a == "modelNames": out = ["Lapis"]
         elif a == "modelFieldNames": out = list(app.DEFAULT_CONFIG["fields"]) + ["Picture"]
         elif a == "deckNames": out = ["Mining Deck"]
+        elif a == "findNotes": out = list(range(len(KAISHI))) if "deck:" in p["query"] and '-"note:Lapis"' in p["query"] else []
+        elif a == "notesInfo": out = [{"modelName": "Kaishi 1.5k", "fields": {"Word": {"value": KAISHI[i]}, "Sentence": {"value": "鳥だ"}}} for i in p["notes"]]
         elif a == "canAddNotes": out = [expr(n) not in have for n in p["notes"]]
         elif a == "storeMediaFile": media[p["filename"]] = p["data"]
         elif a == "addNote":
@@ -110,9 +113,9 @@ check(got["上手"][1]["fields"]["ExpressionReading"] == "じょうず", "the co
 i, n = got["上手"]; check(flags.get(i) == 1 and "no_audio" in n["tags"], "no audio: red flag and tag")
 i, n = got["ぬるぽん"]; check(flags.get(i) == 1 and "no_definition" in n["tags"], "no definition: red flag and tag")
 check(got["猫"][0] not in flags and "check_reading" in got["橋"][1]["tags"] and "箸" in out, "good cards aren't flagged; はし is marked unsure")
-check("already has a card" in out, "existing card skipped")
+check("1 already in Anki (Lapis)" in out and "犬" in out, "existing card skipped")
 n = len(notes); code, out = go(first); check(len(notes) == n and " 0 new" in out, "nothing twice")
-os.remove(app.DONE); code, out = go(first); check(len(notes) == n and "7 already" in out, "not even when done.json is lost")
+os.remove(app.DONE); code, out = go(first); check(len(notes) == n and "7 already in Anki (Lapis)" in out, "not even when done.json is lost")
 
 w = dictionaries.Dictionaries(folder).resolve("田中", "田中", "田中さん"); check(not w.found and w.expression == "田中", "田中 is not 田")
 
@@ -120,6 +123,13 @@ config(audio_sources=["http://127.0.0.1:9/{term}"])
 code, out = go(first + [("ja", "高く", "高い", "高く飛ぶ")])
 check(len(notes) == n and "next run" in out, "offline: the word waits instead of being flagged")
 config(); go(first + [("ja", "高く", "高い", "高く飛ぶ")]); check(len(notes) == n + 1, "...and is added next time")
+KAISHI += ["<div>食[た]べる</div>", "きれい", "見つける", "はし"]
+kaishi = [("ja", w, w, w) for w in ("綺麗", "見付ける", "箸")]
+code, out = go(first + kaishi, "--dry-run"); check("2 already in Anki (Kaishi 1.5k)" in out and "Would add 1" in out, "a dry run checks other decks too")
+n = len(notes); code, out = go(first + kaishi)
+check(len(notes) == n + 1 and notes[n + 1]["fields"]["Expression"] == "箸", "words in Kaishi are skipped, also spelled otherwise; はし alone doesn't rule out 箸")
+check(app.plain_word("<ruby>食<rt>た</rt></ruby>べる") == "食べる" and app.plain_word("to eat") == "", "words read from other cards")
+
 os.remove(os.path.join(folder, "main.zip")); os.remove(os.path.join(folder, "other.zip"))
 code, out = go(first + [("ja", "x", "コーヒー", "")]); check(code == 1 and "No dictionary with definitions" in out, "no dictionaries: says so")
 

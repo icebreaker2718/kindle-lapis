@@ -18,12 +18,12 @@ Each card gets the word with furigana, its definition, pitch accent and frequenc
 
 Connect the Kindle by USB, unlock it and run **Kindle to Anki.bat**. Anki is started if it isn't open. The first run indexes your dictionaries and asks how many of the Kindle's older words you want.
 
-- Words that already have a card anywhere in your collection are skipped. A word is handled once, so a card you delete doesn't come back (delete `done.json` to start over).
+- Words that already have a card in any of your decks are skipped, also in decks with another note type (Kaishi 1.5k, Core 2k...). A word is handled once, so a card you delete doesn't come back (delete `done.json` to start over).
 - A word without a definition or audio is still added, with a **red flag** and the tag `no_definition` or `no_audio`.
 - The Kindle doesn't save readings. The most common one is used, and when another is about as likely (方: ほう / かた) the card gets the tag `check_reading`.
 - If no audio site can be reached, the words wait for the next run.
 
-If the Kindle can't be found, you can drop a `vocab.db` file onto the `.bat`. `python kindle_to_anki.py --dry-run` shows what would be added without touching Anki.
+If the Kindle can't be found, you can drop a `vocab.db` file onto the `.bat`. `python kindle_to_anki.py --dry-run` shows what would be added without changing anything.
 
 ## Changing dictionaries
 
@@ -37,6 +37,8 @@ Add, remove or replace zips in `dictionaries/`; the next run notices. The kind o
 |---|---|
 | `deck`, `note_type`, `fields`, `tags` | where cards go and what fills them |
 | `dictionaries_folder` | another folder to use (write `/`, not `\`) |
+| `skip_words_in` | an Anki search for the other cards whose words are skipped: `deck:*` is every deck, `"deck:Kaishi 1.5k"` only that one, empty for none |
+| `word_fields` | the fields those cards may have their word in, first match wins |
 | `audio_sources` | tried in order: `local` ([Local Audio Server](https://github.com/yomidevs/local-audio-yomichan), if running), `jpod101`, `jpod101-alt`, `lingualibre`, `forvo` (needs `forvo_key`), or a URL with `{term}` and `{reading}` |
 | `flag_missing` | flag color: 1 is red, 0 is off |
 | `start_anki` | start Anki when it isn't open |

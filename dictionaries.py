@@ -249,6 +249,14 @@ class Dictionaries:
         text = stem or word
         return Word(text, text if is_kana(text) else "")
 
+    def spellings(self, w):
+        """The word and the other ways its dictionary entry writes it: 見つける, 見付ける"""
+        out = {w.expression}
+        for d in self.terms:
+            seqs = {r[3] for r in d.rows("expr", w.expression) if r[2] == to_hira(w.reading) and r[3]}
+            out |= {r[0] for s in seqs for r in d.rows("seq", s) if r[2] == to_hira(w.reading)}
+        return out
+
     # -- what goes on the card ----------------------------------------------
     def definitions(self, w):
         """-> (HTML of the first dictionary that has the word, HTML of all of them)"""

@@ -43,6 +43,8 @@ DEFAULT_CONFIG = {
         "MiscInfo": "{book}",
     },
     "tags": ["kindle"],
+    "skip_words_in": "deck:*",
+    "word_fields": ["Expression", "Word", "Vocab", "Vocabulary", "Term", "Japanese", "Front"],
     "no_definition_tag": "no_definition",
     "no_audio_tag": "no_audio",
     "check_reading_tag": "check_reading",
@@ -154,6 +156,33 @@ def fill(cfg, values):
     return {f: re.sub(r"\{(\w+)\}", lambda m: values.get(m.group(1), m.group(0)), t) for f, t in cfg["fields"].items()}
 
 
+def plain_word(value):
+    """A card's field -> the word in it, without HTML and furigana (食[た]べる, <ruby>); "" when it's something else"""
+    v = re.sub(r"<(rt|rp)\b.*?</\1>|<[^>]*>|\[[^\]]*\]", "", value, flags=re.S)
+    v = re.sub(r"\s+", "", html.unescape(v))
+    return v if len(v) <= 20 and re.search(r"[ぁ-ヿ㐀-鿿々]", v) else ""
+
+
+def words_in_other_decks(cfg, dicts):
+    """The words of the cards that aren't the note type made here, such as Kaishi's -> {word: its note type}"""
+    if not cfg["skip_words_in"]:
+        return {}
+    ids = anki(cfg, "findNotes", query=f'({cfg["skip_words_in"]}) -"note:{cfg["note_type"]}"')
+    out = {}
+    for i in range(0, len(ids), 500):
+        for note in anki(cfg, "notesInfo", notes=ids[i:i + 500]):
+            fields = note.get("fields") or {}
+            field = next((f for f in cfg["word_fields"] if f in fields), None)
+            word = plain_word(fields[field]["value"]) if field else ""
+            if word:
+                out.setdefault(word, note["modelName"])
+    for word in [w for w in out if dictionaries.is_kana(w)]:  # a card for きれい is one for 綺麗, unless it could be another word
+        w = dicts.resolve(word, word)
+        if w.found and not w.unsure:
+            out.setdefault(w.expression, out[word])
+    return out
+
+
 def flag(cfg, note_id):
     """-> True when the note's cards got their flag"""
     try:
@@ -224,8 +253,11 @@ def run(args):
                    "and run this again. Jitendex: https://jitendex.org")
     for label, titles in dicts.describe():
         print(f"{DIM}{label}: {titles}{OFF}")
+    online = not args.dry_run or _anki_answers(cfg)
     if not args.dry_run:
         open_anki(cfg)
+    elif not online:
+        print("Anki isn't open, so words that already have a card are listed too.")
     if saved is None and len(new) > 30 and not args.dry_run and sys.stdin.isatty():
         chosen = choose_first_run(new)
         done |= {x["id"] for x in new} - {x["id"] for x in chosen}
@@ -242,18 +274,26 @@ def run(args):
         by_word.setdefault(x["w"].expression, []).append(x)
     items = [dict(xs[-1], ids=[x["id"] for x in xs]) for xs in by_word.values()]
 
-    have = 0
-    if not args.dry_run:
+    if online:
         notes = [note_of(cfg, fill(cfg, {"expression": x["w"].expression})) for x in items]
         free = anki(cfg, "canAddNotes", notes=notes)
+        skipped = {}  # where the cards are -> the words
         for x, ok in zip(items, free):
             if not ok:
-                have += 1
-                done.update(x["ids"])
+                skipped.setdefault(cfg["note_type"], []).append(x)
         items = [x for x, ok in zip(items, free) if ok]
-        write_json(DONE, sorted(done))
-        if have:
-            print(f"{have} already {'has a card' if have == 1 else 'have cards'}, skipped")
+        others = words_in_other_decks(cfg, dicts) if items else {}
+        for x in items:
+            hit = next((others[s] for s in dicts.spellings(x["w"]) if s in others), None) if others else None
+            if hit:
+                skipped.setdefault(hit, []).append(x)
+        gone = {id(x) for xs in skipped.values() for x in xs}
+        items = [x for x in items if id(x) not in gone]
+        for where, xs in skipped.items():
+            print(f"{len(xs)} already in Anki ({where}), skipped: {DIM}{'、'.join(x['w'].expression for x in xs)}{OFF}")
+            done.update(i for x in xs for i in x["ids"])
+        if not args.dry_run:
+            write_json(DONE, sorted(done))
 
     added = red = later = 0
     unflagged = []
@@ -320,7 +360,7 @@ def main(argv=None):
             pass
     ap = argparse.ArgumentParser(description="Makes Lapis cards from a Kindle's Vocabulary Builder words.")
     ap.add_argument("vocab", nargs="?", default="", help="a vocab.db to read instead of looking for the Kindle")
-    ap.add_argument("--dry-run", action="store_true", help="show what would be added, without Anki")
+    ap.add_argument("--dry-run", action="store_true", help="show what would be added, without changing anything")
     try:
         run(ap.parse_args(argv))
         return 0
