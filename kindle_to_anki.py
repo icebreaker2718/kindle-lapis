@@ -339,7 +339,7 @@ def run(args):
                 write_json(DONE, sorted(done))
             added += 1
             red += bool(missing)
-            print((f"{RED}⚑ {label}: no {' and no '.join(missing)}{OFF}" if missing else f"{GREEN}+{OFF} {label}") + note)
+            print((f"{RED}! {label}: no {' and no '.join(missing)}{OFF}" if missing else f"{GREEN}+{OFF} {label}") + note)
     finally:
         pool.shutdown(wait=False, cancel_futures=True)
 
@@ -350,9 +350,45 @@ def run(args):
           + (f"; {later} left for the next run" if later else ""))
 
 
+def japanese_console():
+    """The classic Windows console shows ? for Japanese unless it has a Japanese font, and only offers those with the
+    Japanese code page. (Windows Terminal and VS Code find a font themselves.)"""
+    if os.environ.get("WT_SESSION") or os.environ.get("TERM_PROGRAM"):
+        return
+    import ctypes
+    from ctypes import wintypes
+
+    class FontInfo(ctypes.Structure):  # CONSOLE_FONT_INFOEX
+        _fields_ = [("cbSize", wintypes.ULONG), ("nFont", wintypes.DWORD), ("size", wintypes._COORD),
+                    ("family", wintypes.UINT), ("weight", wintypes.UINT), ("face", wintypes.WCHAR * 32)]
+
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.GetStdHandle.argtypes, k.GetStdHandle.restype = [wintypes.DWORD], wintypes.HANDLE
+    k.GetConsoleMode.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+    for f in (k.GetCurrentConsoleFontEx, k.SetCurrentConsoleFontEx):
+        f.argtypes = [wintypes.HANDLE, wintypes.BOOL, ctypes.POINTER(FontInfo)]
+    out = k.GetStdHandle(-11 & 0xFFFFFFFF)
+    if not k.GetConsoleMode(out, ctypes.byref(wintypes.DWORD())):
+        return  # going to a file
+    k.SetConsoleOutputCP(932)
+    info = FontInfo(cbSize=ctypes.sizeof(FontInfo))
+    k.GetCurrentConsoleFontEx(out, False, ctypes.byref(info))
+    height = max(info.size.Y, 18)
+    for face in ("MS Gothic", "BIZ UDGothic", "NSimSun"):
+        font = FontInfo(cbSize=ctypes.sizeof(FontInfo), size=wintypes._COORD(0, height), family=54, weight=400, face=face)
+        k.SetCurrentConsoleFontEx(out, False, ctypes.byref(font))
+        k.GetCurrentConsoleFontEx(out, False, ctypes.byref(info))
+        if info.face == face:
+            return
+
+
 def main(argv=None):
     if os.name == "nt":
         os.system("")  # turns on colors in the Windows console
+        try:
+            japanese_console()
+        except Exception:  # only looks: never a reason to stop
+            pass
     for s in (sys.stdout, sys.stderr):
         try:
             s.reconfigure(encoding="utf-8", errors="replace")

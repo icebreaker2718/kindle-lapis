@@ -1,6 +1,5 @@
 @echo off
 rem Makes Anki cards from the words saved on the Kindle. A vocab.db file can also be dropped onto this file.
-chcp 65001 >nul
 title Kindle to Anki
 set "PY="
 where py >nul 2>nul && set "PY=py -3"
