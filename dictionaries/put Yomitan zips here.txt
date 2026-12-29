@@ -1,0 +1,1 @@
+Put your Yomitan dictionary .zip files here, without extracting them: definitions, pitch accent and frequency.

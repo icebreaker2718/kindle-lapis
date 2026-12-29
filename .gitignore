@@ -1,0 +1,8 @@
+config.json
+done.json
+vocab.db*
+cache/
+dictionaries/*.zip
+desktop.ini
+__pycache__/
+*.tmp
