@@ -1,5 +1,8 @@
 # Kindle to Lapis
 
+# Note from me (icebreaker):
+I made this with claude for personal use. 
+
 Turns the Japanese words you look up on a Kindle into [Lapis](https://github.com/donkuri/lapis) Anki cards. Plug the Kindle in, double-click **Kindle to Anki.bat**, done.
 
 Each card gets the word with furigana, its definition, pitch accent and frequency from your own Yomitan dictionaries, a recording of the word, and the sentence and book you found it in.
