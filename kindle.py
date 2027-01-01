@@ -94,6 +94,6 @@ def read(path):
         old = out.pop(id_, None)
         if word or stem:
             out[id_] = {"id": id_, "word": (word or stem).strip(), "stem": (stem or "").strip(),
-                        "sentence": re.sub(r"[\r\n]+", "", usage or "").strip() or (old or {}).get("sentence", ""),
+                        "sentence": re.sub(r"[\r\n]+", "\n", usage or "").strip() or (old or {}).get("sentence", ""),
                         "book": book or (old or {}).get("book", ""), "time": at}
     return list(out.values())

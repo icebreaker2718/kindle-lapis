@@ -21,6 +21,7 @@ import urllib.request
 import audio
 import dictionaries
 import kindle
+import sentences
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG = os.path.join(HERE, "config.json")
@@ -199,13 +200,15 @@ def flag(cfg, note_id):
 # ---------------------------------------------------------------------------
 # cards
 # ---------------------------------------------------------------------------
-def bold(sentence, word):
-    """The sentence as HTML, with the looked-up word in bold."""
-    i = sentence.find(word) if word else -1
-    if i < 0:
-        return html.escape(sentence, quote=False)
-    a, b, c = sentence[:i], word, sentence[i + len(word):]
-    return "".join((html.escape(a, quote=False), "<b>", html.escape(b, quote=False), "</b>", html.escape(c, quote=False)))
+def sentence_html(dicts, item):
+    """The sentence the word was looked up in, with the word in bold."""
+    text, w = item["sentence"], item["w"]
+    at = sentences.find(text, item["word"], dicts.spellings(w), w.reading, w.rules)
+    if not at:  # not to be found, so which sentence it was isn't known: all of the text
+        return html.escape(text, quote=False).replace("\n", "<br>")
+    lo, hi = sentences.around(text, *at)
+    a, b, c = (html.escape(t.replace("\n", ""), quote=False) for t in (text[lo:at[0]], text[at[0]:at[1]], text[at[1]:hi]))
+    return f"{a}<b>{b}</b>{c}"
 
 
 def card_values(dicts, item):
@@ -214,7 +217,7 @@ def card_values(dicts, item):
     pos, cats = dicts.pitch(w)
     freq, sort = dicts.frequency(w)
     return {"expression": w.expression, "reading": w.reading, "furigana": dictionaries.furigana(w.expression, w.reading),
-            "definition": main, "glossary": everything, "sentence": bold(item["sentence"], item["word"]),
+            "definition": main, "glossary": everything, "sentence": sentence_html(dicts, item),
             "pitch_position": pos, "pitch_categories": cats, "frequency": freq, "freq_sort": sort, "audio": "",
             "book": html.escape(item["book"] or "", quote=False)}
 

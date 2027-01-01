@@ -48,4 +48,4 @@ Add, remove or replace zips in `dictionaries/`; the next run notices. The kind o
 
 ## Files
 
-`kindle_to_anki.py` main program and cards · `kindle.py`, `copy_from_mtp.ps1` getting and reading `vocab.db` · `dictionaries.py` lookups, pitch, frequency · `deinflect.py` conjugated words · `yomitan.py` dictionary format · `audio.py` recordings · `tests/test_all.py` tests
+`kindle_to_anki.py` main program and cards · `kindle.py`, `copy_from_mtp.ps1` getting and reading `vocab.db` · `dictionaries.py` lookups, pitch, frequency · `deinflect.py` conjugated words · `sentences.py` the sentence a word is in · `yomitan.py` dictionary format · `audio.py` recordings · `tests/test_all.py` tests
